@@ -3,6 +3,11 @@
 Run with: python run_experiments.py  (about half an hour on a laptop)
 """
 
+import os
+
+# Using every core makes the GP's matrix maths several times slower on WSL. Must be set before importing numpy.
+os.environ.setdefault("OMP_NUM_THREADS", "4")
+
 import warnings
 from itertools import product
 from pathlib import Path
