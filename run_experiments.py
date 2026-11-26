@@ -42,7 +42,9 @@ def run(task, data, strategy, surrogate, seed, kappa=al.KAPPA):
 
 def main():
     RESULTS.mkdir(exist_ok=True)
-    df, log = al.load_pool(verbose=True)
+    df, log = al.load_pool()
+    for step, n in log.items():
+        print(f"{n:6d}  {step}")
     pd.Series(log, name="molecules").to_csv(RESULTS / "cleaning.csv")
     df[["inchikey", "smiles", "logS", "scaffold"]].to_csv(RESULTS / "pool.csv", index_label="row")
 

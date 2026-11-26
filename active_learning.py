@@ -75,7 +75,7 @@ FEATURES = list(featurize(Chem.MolFromSmiles("C")))
 
 # Data
 
-def load_pool(path=AQSOLDB_CSV, verbose=False):
+def load_pool(path=AQSOLDB_CSV):
     """Cleaned AqSolDB with features and scaffolds. Each filter is logged in the returned dict."""
     if not path.exists():
         path.parent.mkdir(exist_ok=True)
@@ -103,11 +103,7 @@ def load_pool(path=AQSOLDB_CSV, verbose=False):
 
     df["scaffold"] = df["mol"].apply(lambda m: MurckoScaffold.MurckoScaffoldSmiles(mol=m))
     X = pd.DataFrame([featurize(m) for m in df["mol"]], columns=FEATURES)
-    df = pd.concat([df.reset_index(drop=True), X], axis=1)
-    if verbose:
-        for step, n in log.items():
-            print(f"{n:6d}  {step}")
-    return df, log
+    return pd.concat([df.reset_index(drop=True), X], axis=1), log
 
 
 def scaffold_split(df, test_fraction=TEST_FRACTION, seed=0):
@@ -134,7 +130,7 @@ def scaffold_split(df, test_fraction=TEST_FRACTION, seed=0):
 def fit_predict_gp(X_train, y_train, X_cand, seed):
     kernel = (ConstantKernel(1.0, (1e-2, 1e2)) * Matern(length_scale=3.0, length_scale_bounds=(1e-1, 1e2), nu=2.5)
               + WhiteKernel(0.1, (1e-4, 1.0)))
-    gp = GaussianProcessRegressor(kernel=kernel, normalize_y=True, random_state=seed)
+    gp = GaussianProcessRegressor(kernel=kernel, normalize_y=True)
     gp.fit(X_train, y_train)
     return gp.predict(X_cand, return_std=True)
 
@@ -187,7 +183,7 @@ def run_loop(X_pool, y_pool, strategy, surrogate, seed, X_test=None, y_test=None
         X_m, y_m = X_pool[idx], y_pool[idx]
         candidates = np.setdiff1d(np.arange(len(y_pool)), idx)
 
-        rec = {"n_measured": len(idx), "best_logS": y_m.max()}
+        rec = {"n_measured": len(idx)}
         if top_mask is not None:
             rec["top_found"] = int(top_mask[idx].sum())
         need_test = X_test is not None
@@ -227,4 +223,4 @@ def prepare(df, task):
                     X_test=scaler.transform(X[test]), y_test=y[test])
     threshold = np.quantile(y, 1 - TOP_FRACTION)
     return dict(X_pool=StandardScaler().fit_transform(X), y_pool=y, pool_index=np.arange(len(y)),
-                top_mask=y >= threshold, threshold=threshold)
+                top_mask=y >= threshold)

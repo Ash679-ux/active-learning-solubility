@@ -25,10 +25,8 @@ def test_no_repeats_and_budget(toy, strategy, surrogate):
 def test_test_set_never_offered():
     df, _ = al.load_pool()
     data = al.prepare(df, "A")
-    test_rows = set(np.flatnonzero(al.scaffold_split(df)))
-    assert test_rows.isdisjoint(data["pool_index"])
     pool_scaffolds = set(df["scaffold"].iloc[data["pool_index"]])
-    test_scaffolds = set(df["scaffold"].iloc[list(test_rows)])
+    test_scaffolds = set(df["scaffold"][al.scaffold_split(df)])
     assert pool_scaffolds.isdisjoint(test_scaffolds)
 
 

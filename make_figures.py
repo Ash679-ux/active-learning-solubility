@@ -61,7 +61,7 @@ def diversity(picks, pool):
         heavy = [Chem.MolFromSmiles(pool.at[r, "smiles"]).GetNumHeavyAtoms() for r in chosen]
         rows.append(dict(zip(["surrogate", "strategy", "seed"], key), sim_to_start=np.mean(sims),
                          heavy_atoms=np.median(heavy), logS=pool.loc[chosen, "logS"].mean()))
-    return pd.DataFrame(rows).groupby(["surrogate", "strategy"]).mean(numeric_only=True).drop(columns="seed")
+    return pd.DataFrame(rows).groupby(["surrogate", "strategy"])[["sim_to_start", "heavy_atoms", "logS"]].mean()
 
 
 def main():
@@ -69,10 +69,12 @@ def main():
     a = pd.read_csv(RESULTS / "task_a.csv")
     b = pd.read_csv(RESULTS / "task_b.csv")
     n_top = int((pool["logS"] >= pool["logS"].quantile(1 - al.TOP_FRACTION)).sum())
+    raw = pd.read_csv(al.AQSOLDB_CSV)
+    multi = raw[raw["Occurrences"] > 1]  # compounds measured by more than one source
 
     ca = mean_sd(a.dropna(subset=["test_rmse"]), "test_rmse")
     plot(ca, "test_rmse", "Test RMSE (log units)", RESULTS / "fig1_task_a_rmse.png",
-         hline=(0.5, "Rough noise level"))
+         hline=(multi["SD"].median(), "Median spread between sources"))
     cb = mean_sd(b, "top_found")
     plot(cb, "top_found", f"Share of top-1% molecules found (of {n_top})", RESULTS / "fig2_task_b_top.png",
          scale=100 / n_top)
@@ -117,8 +119,6 @@ def main():
     lines += ["", f"Pool: median heavy atoms {int(pool['smiles'].map(lambda s: Chem.MolFromSmiles(s).GetNumHeavyAtoms()).median())}, "
               f"mean logS {pool['logS'].mean():.2f}"]
 
-    raw = pd.read_csv(al.AQSOLDB_CSV)
-    multi = raw[raw["Occurrences"] > 1]
     lines += ["", "## Measurement noise in AqSolDB",
               f"{len(multi)} compounds have more than one source; SD between sources: median {multi['SD'].median():.2f}, "
               f"mean {multi['SD'].mean():.2f}, {100 * (multi['SD'] > 0.5).mean():.0f}% above 0.5 log units"]
