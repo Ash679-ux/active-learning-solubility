@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 from sklearn.exceptions import ConvergenceWarning
+from tqdm import tqdm
 
 import active_learning as al
 
@@ -43,8 +44,9 @@ def main():
     for task, strategies in TASKS.items():
         data = al.prepare(df, task)
         curves, picks = [], []
-        for surrogate, strategy, seed in product(al.SURROGATES, strategies, SEEDS):
-            print(f"Task {task}  {surrogate}  {strategy}  seed {seed}", flush=True)
+        settings = list(product(al.SURROGATES, strategies, SEEDS))
+        for surrogate, strategy, seed in (bar := tqdm(settings, desc=f"Task {task}", unit="run")):
+            bar.set_postfix_str(f"{surrogate} {strategy} seed {seed}")
             c, p = run(task, data, strategy, surrogate, seed)
             curves += c
             picks += p
@@ -54,8 +56,9 @@ def main():
     # Sensitivity of UCB to kappa (kappa = 2 is already in task_b.csv)
     data = al.prepare(df, "B")
     curves = []
-    for surrogate, kappa, seed in product(al.SURROGATES, [0.5, 1.0, 4.0], KAPPA_SEEDS):
-        print(f"kappa {kappa}  {surrogate}  seed {seed}", flush=True)
+    settings = list(product(al.SURROGATES, [0.5, 1.0, 4.0], KAPPA_SEEDS))
+    for surrogate, kappa, seed in (bar := tqdm(settings, desc="Kappa check", unit="run")):
+        bar.set_postfix_str(f"{surrogate} kappa {kappa} seed {seed}")
         curves += run("B", data, "ucb", surrogate, seed, kappa)[0]
     pd.DataFrame(curves).to_csv(RESULTS / "kappa.csv", index=False)
 
