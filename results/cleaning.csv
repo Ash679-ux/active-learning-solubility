@@ -1,0 +1,6 @@
+,molecules
+raw rows,9982
+after removing salts and mixtures (SMILES with '.'),8884
+after removing SMILES RDKit cannot parse,8882
+after removing compounds with no carbon,8791
+after merging duplicate InChIKeys (mean logS),8791
