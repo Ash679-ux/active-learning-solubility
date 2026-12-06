@@ -1,6 +1,6 @@
 """Run every strategy, surrogate and seed, and save the results to results/*.csv.
 
-Run with: python run_experiments.py  (about half an hour on a laptop)
+Run with: python run_experiments.py  (about 17 minutes on a laptop)
 """
 
 import os
